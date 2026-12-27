@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>关于 · 我的工具箱</title>
+<style>
+  body{font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    max-width:640px;margin:48px auto;padding:0 20px 60px;color:#16203c;
+    background:linear-gradient(180deg,#f2f5fc,#e6ecfa);min-height:100vh}
+  @media (prefers-color-scheme:dark){
+    body{background:linear-gradient(180deg,#0b1020,#111830);color:#eef1ff}
+    .card{background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.1)!important}
+    .muted{color:#9aa5c7!important}
+  }
+  .head{display:flex;align-items:center;gap:16px}
+  .head img{width:64px;height:64px}
+  h1{font-size:24px;margin:0}
+  .muted{color:#5b6a8f;font-size:14px;line-height:1.7}
+  .card{background:rgba(255,255,255,.75);border:1px solid rgba(22,32,60,.1);
+    border-radius:16px;padding:18px 20px;margin-top:18px}
+  .row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  .ver{font-size:15px;line-height:1.9}
+  .ver b{font-size:17px}
+  .badge{display:inline-block;background:#e5484d;color:#fff;border-radius:999px;
+    padding:2px 10px;font-size:12px;font-weight:700;margin-left:8px}
+  .badge.ok{background:#30a46c}
+  button{border:0;border-radius:12px;padding:11px 20px;cursor:pointer;font-size:14px;font-weight:600;
+    background:linear-gradient(90deg,#2f6fed,#7c5cf0);color:#fff}
+  button.ghost{background:transparent;border:1px solid rgba(128,140,180,.5);color:inherit}
+  button:disabled{opacity:.45;cursor:default}
+  h2{font-size:16px;margin:0 0 8px}
+  h3{font-size:14px;margin:16px 0 6px}
+  ul{margin:0;padding-left:20px;line-height:1.8;font-size:14px}
+  a{color:#2f6fed}
+</style>
+</head>
+<body>
+  <div class="head">
+    <img src="icons/icon128.png" alt="">
+    <div>
+      <h1>我的工具箱</h1>
+      <p class="muted">个人聚合工具导航 · 新标签页聚焦搜索，右键显示全部工具</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <div class="ver">
+        当前版本 <b id="currentVer">…</b><br>
+        仓库最新 <b id="latestVer">检查中…</b><span id="updateBadge"></span>
+      </div>
+      <div>
+        <button class="ghost" id="checkBtn">检查更新</button>
+        <button id="updateBtn" disabled>下载更新</button>
+      </div>
+    </div>
+    <p class="muted" id="status"></p>
+    <p class="muted">更新方法：下载 zip 后解压覆盖原来的扩展文件夹，
+      再到扩展管理页点刷新。工具、分类与背景设置都会保留。</p>
+  </div>
+
+  <div class="card">
+    <h2>更新内容</h2>
+    <div id="changelog"><p class="muted">正在从仓库获取…</p></div>
+  </div>
+
+  <p class="muted" style="margin-top:18px">
+    源码与下载：<a href="https://github.com/Yongshun-Wang/toolbox" target="_blank">github.com/Yongshun-Wang/toolbox</a>
+    · 网页版：<a href="https://yongshun-wang.github.io/toolbox/" target="_blank">yongshun-wang.github.io/toolbox</a>
+  </p>
+  <script src="seed.js"></script>
+  <script src="common.js"></script>
+  <script src="about.js"></script>
+</body>
+</html>
