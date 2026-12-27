@@ -1,5 +1,5 @@
 "use strict";
-/* 随想起始页扩展共享逻辑：版本检查、状态读写（popup / about / background 共用） */
+/* sunshine起始页扩展共享逻辑：版本检查、状态读写（popup / about / background 共用） */
 const REPO_URL = "https://github.com/Yongshun-Wang/toolbox";
 const RAW_BASE = "https://raw.githubusercontent.com/Yongshun-Wang/toolbox/main/extension/";
 const DOWNLOAD_URL = REPO_URL + "/releases/download/extension-latest/toolbox-extension.zip";

@@ -103,7 +103,7 @@ def main():
 
     # manifest：名称、版本、权限收窄
     m = json.loads((DIST / "manifest.json").read_text(encoding="utf-8"))
-    m.update(name="随想起始页", version="1.0.0",
+    m.update(name="sunshine起始页", version="1.0.0",
              description="把新标签页变成你的工具箱：聚焦搜索、置顶常用网站、自定义分类与背景，一键保存当前网页。数据全部保存在本地。")
     m["permissions"] = ["storage", "unlimitedStorage", "contextMenus", "activeTab"]
     m.pop("host_permissions", None)
@@ -132,11 +132,11 @@ def main():
 importScripts("seed.js", "common.js");
 function createMenus() {
   chrome.contextMenus.removeAll(() => {
-    chrome.contextMenus.create({ id: "about", title: "ℹ️ 关于随想起始页",
+    chrome.contextMenus.create({ id: "about", title: "ℹ️ 关于sunshine起始页",
       contexts: ["action"] });
-    chrome.contextMenus.create({ id: "open", title: "☀️ 打开随想起始页",
+    chrome.contextMenus.create({ id: "open", title: "☀️ 打开sunshine起始页",
       contexts: ["action"] });
-    chrome.contextMenus.create({ id: "save-page", title: "📌 保存到随想起始页…",
+    chrome.contextMenus.create({ id: "save-page", title: "📌 保存到sunshine起始页…",
       contexts: ["page", "link"] });
   });
 }

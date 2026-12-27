@@ -7,7 +7,7 @@
       "48": "icons/icon48.png"
     },
     "default_popup": "popup.html",
-    "default_title": "随想起始页"
+    "default_title": "sunshine起始页"
   },
   "chrome_url_overrides": {
     "newtab": "newtab.html"
@@ -23,7 +23,7 @@
     "48": "icons/icon48.png"
   },
   "manifest_version": 3,
-  "name": "随想起始页",
+  "name": "sunshine起始页",
   "permissions": [
     "storage",
     "unlimitedStorage",
@@ -32,7 +32,7 @@
     "notifications",
     "tabs"
   ],
-  "version": "1.4.1",
+  "version": "1.4.2",
   "background": {
     "service_worker": "background.js"
   }

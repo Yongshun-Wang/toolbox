@@ -1,4 +1,4 @@
-# 微软 Edge 商店上架材料（随想起始页）
+# 微软 Edge 商店上架材料（sunshine起始页）
 
 提交包：`toolbox-edge-store.zip`（由 `python3 store/build_store.py` 生成）
 隐私政策 URL：https://yongshun-wang.github.io/toolbox/privacy.html
@@ -41,7 +41,7 @@
 - 数据收集：不收集任何用户数据；所有设置保存在本地。
 - 权限理由：
   - storage/unlimitedStorage：在本地保存工具、分类、置顶与背景图片。
-  - contextMenus：扩展图标与网页右键菜单（关于/打开/保存到随想起始页）。
+  - contextMenus：扩展图标与网页右键菜单（关于/打开/保存到sunshine起始页）。
   - activeTab：用户点击图标保存当前网页时读取当前标签页标题与网址。
   - 可选主机权限：用户添加工具并点「自动获取」时，按需请求访问用户输入的网站以读取名称与图标，可拒绝。
 - 隐私政策 URL：https://yongshun-wang.github.io/toolbox/privacy.html
