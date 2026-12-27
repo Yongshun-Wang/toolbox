@@ -4,13 +4,13 @@ importScripts("seed.js", "common.js");
 
 function createMenus() {
   chrome.contextMenus.removeAll(() => {
-    chrome.contextMenus.create({ id: "about", title: "ℹ️ 关于工具箱",
+    chrome.contextMenus.create({ id: "about", title: "ℹ️ 关于随想起始页",
       contexts: ["action"] });
     chrome.contextMenus.create({ id: "check-update", title: "🔄 检查更新",
       contexts: ["action"] });
-    chrome.contextMenus.create({ id: "open", title: "🧰 打开工具箱",
+    chrome.contextMenus.create({ id: "open", title: "☀️ 打开随想起始页",
       contexts: ["action"] });
-    chrome.contextMenus.create({ id: "save-page", title: "📌 保存到工具箱…",
+    chrome.contextMenus.create({ id: "save-page", title: "📌 保存到随想起始页…",
       contexts: ["page", "link"] });
   });
 }
