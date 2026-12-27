@@ -40,8 +40,8 @@
   <p class="empty tools-only" id="empty">没有匹配的工具，换个关键词试试。</p>
 
   <footer class="tools-only">
-    个人聚合导航 · 数据保存在浏览器本地 · 源码在
-    <a href="https://github.com/Yongshun-Wang/toolbox" target="_blank" rel="noopener">GitHub</a>
+    个人聚合导航 · 支持浏览器账户同步 · 源码在
+    <a href="https://github.com/Yongshun-Wang/toolbox" rel="noopener">GitHub</a>
   </footer>
 </div>
 
@@ -67,28 +67,34 @@
 </div>
 
 <div class="overlay" id="settingsOverlay" hidden>
-  <div class="modal" role="dialog" aria-modal="true">
-    <h3>背景与数据</h3>
-    <label>本地图片 / 动图 / 视频
-      <input id="bgFile" type="file" accept="image/*,video/mp4,video/webm">
-    </label>
-    <label>在线图片 / 动图 / 视频网址
-      <span class="row">
-        <input id="bgUrl" type="url" placeholder="https://…/bg.gif 或 .mp4">
-        <button type="button" class="small" id="bgUrlApply">应用</button>
-      </span>
-    </label>
-    <p class="status" id="bgStatus"></p>
-    <div class="modal-actions spread">
-      <button type="button" class="small ghost" id="bgReset">恢复默认背景</button>
-      <span>
-        <button type="button" class="small ghost" id="exportBtn">导出配置</button>
-        <button type="button" class="small ghost" id="importBtn">导入配置</button>
-        <input id="importFile" type="file" accept="application/json" hidden>
-      </span>
+  <div class="modal settings" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="settings-line">
+      <h3 id="settingsTitle">背景与数据</h3>
+      <button id="bgReset"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4v6h6 M3 10a9 9 0 1 1 2 8"/></svg>恢复默认背景</button>
     </div>
-    <div class="modal-actions">
-      <button type="button" class="small primary" id="settingsClose">完成</button>
+    <div class="bg-preview">
+      <div id="bgThumb"></div>
+      <span id="bgKind"></span>
+    </div>
+    <button id="bgPick">
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m-5 5 5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+      <span><strong>选择本地文件</strong><small>图片、GIF 动图或 MP4 / WebM 视频</small></span>
+    </button>
+    <input id="bgFile" type="file" accept="image/*,video/mp4,video/webm" hidden>
+    <label for="bgUrl">在线背景</label>
+    <div class="row">
+      <input id="bgUrl" type="url" placeholder="粘贴图片或视频链接" spellcheck="false">
+      <button class="small" id="bgUrlApply">应用</button>
+    </div>
+    <div class="settings-line config">
+      <div><strong>工具配置</strong><small>导入时保留已有工具，按网址去重</small></div>
+      <button class="small" id="exportBtn"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>导出配置</button>
+      <button class="small" id="importBtn"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5M4 16v4h16v-4"/></svg>导入配置</button>
+      <input id="importFile" type="file" accept=".json,application/json" hidden>
+    </div>
+    <div class="settings-line settings-foot">
+      <p class="status" role="status" id="bgStatus"></p>
+      <button class="small primary" id="settingsClose">完成</button>
     </div>
   </div>
 </div>
@@ -97,6 +103,7 @@
 
 <script src="seed.js"></script>
 <script src="bg.js"></script>
+<script src="common.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

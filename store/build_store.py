@@ -103,7 +103,7 @@ def main():
 
     # manifest：名称、版本、权限收窄
     m = json.loads((DIST / "manifest.json").read_text(encoding="utf-8"))
-    m.update(name="sunshine起始页", version="1.0.0",
+    m.update(name="sunshine起始页",
              description="把新标签页变成你的工具箱：聚焦搜索、置顶常用网站、自定义分类与背景，一键保存当前网页。数据全部保存在本地。")
     m["permissions"] = ["storage", "unlimitedStorage", "contextMenus", "activeTab"]
     m.pop("host_permissions", None)
@@ -111,19 +111,11 @@ def main():
     (DIST / "manifest.json").write_text(
         json.dumps(m, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
-    # app.js：自动抓取前按需申请站点访问权限
-    app = (DIST / "app.js").read_text(encoding="utf-8")
-    app = app.replace(
-        '  $("#fetchStatus").textContent = "正在获取站点信息…";',
-        '  $("#fetchStatus").textContent = "正在获取站点信息…";\n'
-        '  try { await chrome.permissions.request(\n'
-        '    { origins: [new URL(url).origin + "/*"] }); } catch { /* 用户拒绝则手动填写 */ }')
-    (DIST / "app.js").write_text(app, encoding="utf-8")
-
     # common.js：去掉更新检查
     common = (DIST / "common.js").read_text(encoding="utf-8")
-    common = re.sub(r"const REPO_URL.*?async function getState",
-                    "async function getState", common, flags=re.S)
+    common = common[:common.index("const REPO_URL")] + common[common.index("const uid ="):]
+    if "function getState(" not in common or "function saveState(" not in common:
+        raise ValueError("Missing shared storage functions")
     (DIST / "common.js").write_text(common, encoding="utf-8")
 
     # background.js：商店版（无更新检查/通知）
@@ -186,7 +178,7 @@ document.querySelector("#changelog").innerHTML =
     "自定义分类，拖拽卡片换分类与排序",
     "工具自由增删改，添加时自动获取站点名称与图标",
     "左键图标或网页右键，一键保存当前网页到分类",
-    "数据全部保存在本地，支持导出/导入备份"
+    "工具和分类支持浏览器账户同步及配置导入、导出"
   ].map(n => `<li>${n}</li>`).join("") + "</ul>";
 ''', encoding="utf-8")
 

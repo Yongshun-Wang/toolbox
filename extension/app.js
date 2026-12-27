@@ -3,7 +3,6 @@
    聚焦/工具双模式、自定义背景（本地/在线/动图/视频）、自定义分类、
    工具增删改、拖拽换分类与排序、按链接自动获取名称与图标。 */
 const $ = s => document.querySelector(s);
-const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 /* 图标加载失败时移除图片（不用内联 onerror，扩展 CSP 会拦截） */
 document.addEventListener("error", e => {
   if (e.target?.tagName === "IMG") e.target.remove();
@@ -11,20 +10,6 @@ document.addEventListener("error", e => {
 const esc = s => String(s ?? "").replace(/[&<>"']/g,
   c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-/* ---------- 存储：chrome.storage.local，网页预览时退回 localStorage ---------- */
-const storage = {
-  async get(key) {
-    if (globalThis.chrome?.storage?.local) {
-      const r = await chrome.storage.local.get(key);
-      return r[key];
-    }
-    try { return JSON.parse(localStorage.getItem(key)); } catch { return undefined; }
-  },
-  async set(key, value) {
-    if (globalThis.chrome?.storage?.local) return chrome.storage.local.set({ [key]: value });
-    localStorage.setItem(key, JSON.stringify(value));
-  }
-};
 /* 背景大文件存 IndexedDB */
 const idb = {
   db: null,
@@ -69,81 +54,27 @@ let activeCat = "全部";
 let editingToolId = null;
 let fetchedIcon = "";
 
-function seedState() {
-  const categories = SEED_DATA.map((s, i) => ({ id: "cat" + i, name: s.cat }));
-  const tools = [];
-  SEED_DATA.forEach((s, i) => s.items.forEach(([name, desc, url]) =>
-    tools.push({ id: uid(), name, desc, url, catId: "cat" + i, icon: "" })));
-  return { categories, tools, pins: [], theme: "", bg: { kind: "default" } };
-}
-/* ---------- 账户同步：工具/分类/置顶/主题经 chrome.storage.sync
-   跟随浏览器账户在设备间同步（背景图与图标文件太大，只存本机） ---------- */
-let applyingRemote = false;
-function syncPayload() {
-  return {
-    categories: state.categories,
-    tools: state.tools.map(t => ({ ...t,
-      icon: t.icon && !t.icon.startsWith("data:") ? t.icon : "" })),
-    pins: state.pins, theme: state.theme, updatedAt: state.updatedAt || 0
-  };
-}
-async function pushSync() {
-  if (!globalThis.chrome?.storage?.sync) return;
-  try {
-    const text = JSON.stringify(syncPayload());
-    const chunks = {};
-    const n = Math.ceil(text.length / 6000);
-    for (let i = 0; i < n; i++) chunks["sync" + i] = text.slice(i * 6000, (i + 1) * 6000);
-    chunks.syncMeta = { n, updatedAt: state.updatedAt || 0 };
-    await chrome.storage.sync.set(chunks);
-  } catch { /* 超限或未登录账户时静默，本机数据不受影响 */ }
-}
-async function pullSync() {
-  if (!globalThis.chrome?.storage?.sync) return null;
-  try {
-    const meta = (await chrome.storage.sync.get("syncMeta")).syncMeta;
-    if (!meta?.n) return null;
-    const keys = Array.from({ length: meta.n }, (_, i) => "sync" + i);
-    const parts = await chrome.storage.sync.get(keys);
-    return JSON.parse(keys.map(k => parts[k] || "").join(""));
-  } catch { return null; }
-}
-function applyRemote(remote) {
-  if (!remote || !Array.isArray(remote.tools)) return false;
-  const localIcons = new Map(state.tools.filter(t => t.icon).map(t => [t.url, t.icon]));
-  state = { ...state, categories: remote.categories, pins: remote.pins || [],
-    theme: remote.theme || "", updatedAt: remote.updatedAt || 0,
-    tools: remote.tools.map(t => ({ ...t, icon: t.icon || localIcons.get(t.url) || "" })) };
-  return true;
-}
 async function save() {
-  if (!applyingRemote) state.updatedAt = Date.now();
-  await storage.set("toolboxState", state);
-  if (!applyingRemote) pushSync();
-}
-async function load() {
-  state = await storage.get("toolboxState");
-  if (!state || !Array.isArray(state.tools) || !Array.isArray(state.categories)) {
-    state = seedState();
-    const remote = await pullSync();
-    if (remote && applyRemote(remote)) { await storage.set("toolboxState", state); return; }
-    await save();
-    return;
-  }
-  const remote = await pullSync();
-  if (remote && (remote.updatedAt || 0) > (state.updatedAt || 0) && applyRemote(remote))
-    await storage.set("toolboxState", state);
+  await saveState(state);
 }
 if (globalThis.chrome?.storage?.onChanged) {
   chrome.storage.onChanged.addListener(async (changes, area) => {
-    if (area !== "sync" || !changes.syncMeta) return;
-    const remote = await pullSync();
-    if (remote && (remote.updatedAt || 0) > (state.updatedAt || 0) && applyRemote(remote)) {
-      applyingRemote = true;
-      await storage.set("toolboxState", state);
-      applyingRemote = false;
-      applyTheme(state.theme || "dark"); render();
+    if (!state) return;
+    if (area === "sync" && changes.syncMeta) {
+      const remote = await pullSync();
+      if (remote && remote.updatedAt > (state.updatedAt || 0))
+        await storage.set("toolboxState", mergeRemote(state, remote));
     }
+    const next = changes.toolboxState?.newValue;
+    if (area !== "local" || !next || next.updatedAt <= (state.updatedAt || 0)) return;
+    const backgroundChanged = JSON.stringify(next.bg) !== JSON.stringify(state.bg);
+    state = next;
+    applyTheme(state.theme || document.documentElement.dataset.theme);
+    if (backgroundChanged) {
+      await applyBg();
+      if (!$("#settingsOverlay").hidden) previewBg();
+    }
+    render();
   });
 }
 
@@ -199,7 +130,7 @@ function sections() {
   return secs;
 }
 function cardHtml(t) {
-  return `<a class="card" draggable="true" data-tool="${t.id}" href="${esc(t.url)}" target="_blank" rel="noopener">
+  return `<a class="card" draggable="true" data-tool="${t.id}" href="${esc(t.url)}" rel="noopener">
     ${iconHtml(t)}
     <span><span class="name">${esc(t.name)}</span><div class="desc">${esc(t.desc)}</div></span>
     <button class="pin ${state.pins.includes(t.id) ? "on" : ""}" data-pin="${t.id}" title="置顶">⭐</button>
@@ -208,7 +139,7 @@ function cardHtml(t) {
 function renderPinned() {
   const pinned = state.tools.filter(t => state.pins.includes(t.id));
   $("#pinnedStrip").innerHTML = pinned.map(t =>
-    `<a class="pin-chip" href="${esc(t.url)}" target="_blank" rel="noopener" title="${esc(t.desc || t.name)}">` +
+    `<a class="pin-chip" href="${esc(t.url)}" rel="noopener" title="${esc(t.desc || t.name)}">` +
     `<span class="iconwrap" style="width:22px;height:22px">` +
     `<span class="letter" style="background:hsl(${[...t.name].reduce((a,c)=>a+c.charCodeAt(0),0)%360} 65% 55%)">${esc(t.name[0] || "?")}</span>` +
     `<img src="${esc(iconFor(t))}" alt=""></span>${esc(t.name)}</a>`).join("");
@@ -387,6 +318,13 @@ async function autoFetch() {
   if (!raw) { $("#fetchStatus").textContent = "先填网址。"; return null; }
   $("#fetchStatus").textContent = "正在获取名称与图标…";
   try {
+    if (globalThis.chrome?.runtime?.getManifest().optional_host_permissions) {
+      const url = new URL(/^https?:\/\//i.test(raw) ? raw : "https://" + raw);
+      if (!await chrome.permissions.request({ origins: [url.protocol + "//" + url.hostname + "/*"] })) {
+        $("#fetchStatus").textContent = "未授权访问，请手动填写。";
+        return null;
+      }
+    }
     const meta = await fetchMeta(raw);
     $("#fUrl").value = meta.url;
     if (!$("#fName").value.trim()) $("#fName").value = meta.name;
@@ -404,7 +342,8 @@ async function saveTool() {
   let url = $("#fUrl").value.trim();
   if (!url) { $("#fetchStatus").textContent = "网址不能为空。"; return; }
   if (!/^https?:\/\//.test(url)) url = "https://" + url;
-  if (!$("#fName").value.trim()) await autoFetch();
+  if (!$("#fName").value.trim() && !globalThis.chrome?.runtime?.getManifest().optional_host_permissions)
+      await autoFetch();
   const data = {
     name: $("#fName").value.trim() || new URL(url).hostname,
     desc: $("#fDesc").value.trim(),
@@ -423,6 +362,57 @@ async function saveTool() {
 }
 
 /* ---------- 背景与数据弹窗 ---------- */
+function previewBg() {
+  const media = $("#bg").firstElementChild;
+  const thumb = $("#bgThumb");
+  thumb.replaceChildren();
+  if (media) {
+    const copy = media.cloneNode();
+    if (copy.tagName === "VIDEO") {
+      copy.autoplay = false;
+      copy.muted = true;
+      copy.preload = "metadata";
+    }
+    thumb.append(copy);
+  }
+  $("#bgKind").textContent = ({local: "本地背景", url: "在线背景"})[state.bg?.kind] || "默认背景";
+  $("#bgUrl").value = state.bg?.kind === "url" ? state.bg.url : "";
+}
+async function changeBg(source) {
+  const local = source instanceof File;
+  const status = $("#bgStatus");
+  const buttons = [$("#bgPick"), $("#bgUrlApply"), $("#bgReset")];
+  if (buttons.some(b => b.disabled)) return;
+  if (!local && !/^https?:\/\//i.test(source)) {
+    status.textContent = "请输入以 http:// 或 https:// 开头的链接。";
+    return;
+  }
+  buttons.forEach(b => b.disabled = true);
+  status.textContent = "正在加载背景…";
+  const src = local ? URL.createObjectURL(source) : source;
+  try {
+    const video = mediaKind(local ? source.type : src) === "video";
+    await new Promise((resolve, reject) => {
+      const media = document.createElement(video ? "video" : "img");
+      const timer = setTimeout(reject, 15000);
+      media[video ? "onloadeddata" : "onload"] = () => { clearTimeout(timer); resolve(); };
+      media.onerror = () => { clearTimeout(timer); reject(); };
+      media.src = src;
+    });
+    if (local) await setLocalBg(source);
+    else {
+      state.bg = { kind: "url", url: src };
+      await save(); await applyBg();
+      status.textContent = "已应用在线背景。";
+    }
+    if (!$("#settingsOverlay").hidden) previewBg();
+  } catch {
+    status.textContent = "无法应用背景，请检查文件格式或链接后重试。";
+  } finally {
+    if (local) URL.revokeObjectURL(src);
+    buttons.forEach(b => b.disabled = false);
+  }
+}
 async function setLocalBg(file) {
   await idb.set("bgBlob", { blob: file, type: file.type });
   state.bg = { kind: "local" };
@@ -441,12 +431,40 @@ async function importData(file) {
   const data = JSON.parse(await file.text());
   if (!Array.isArray(data.tools) || !Array.isArray(data.categories))
     throw new Error("格式不对");
-  /* 只导入工具与分类，主题/背景/置顶等其他设置保持不变 */
-  const pinnedUrls = new Set(state.tools.filter(t => state.pins.includes(t.id)).map(t => t.url));
-  state = { ...state, categories: data.categories, tools: data.tools,
-    pins: data.tools.filter(t => pinnedUrls.has(t.url)).map(t => t.id) };
-  await save(); render();
-  $("#bgStatus").textContent = "工具配置已导入，其他设置保持不变，并将同步到你的浏览器账户。";
+  const categories = [...state.categories], tools = [...state.tools];
+  const ids = new Map();
+  const urls = new Set(tools.map(t => {
+    try { return new URL(t.url).href; } catch { return t.url; }
+  }));
+  for (const c of data.categories) {
+    if (typeof c?.name !== "string" || !c.name.trim() || !c.id || ids.has(c.id))
+      throw new Error("分类无效");
+    const name = c.name.trim();
+    let local = categories.find(item => item.name === name);
+    if (!local) {
+      local = { id: uid(), name };
+      categories.push(local);
+    }
+    ids.set(c.id, local.id);
+  }
+  for (const t of data.tools) {
+    const url = new URL(t.url);
+    if (!/^https?:$/.test(url.protocol) || !ids.has(t.catId) ||
+        typeof t.name !== "string" || !t.name.trim()) throw new Error("工具无效");
+    if (urls.has(url.href)) continue;
+    urls.add(url.href);
+    tools.push({ id: uid(), catId: ids.get(t.catId), url: url.href, name: t.name.trim(),
+      desc: typeof t.desc === "string" ? t.desc : "",
+      icon: typeof t.icon === "string" && /^(https?:|data:image\/)/i.test(t.icon) ? t.icon : "" });
+  }
+  const added = tools.length - state.tools.length;
+  if (added || categories.length !== state.categories.length) {
+    const next = { ...state, categories, tools };
+    await saveState(next);
+    state = next;
+    render();
+  }
+  $("#bgStatus").textContent = '新增 ' + added + ' 个工具，跳过 ' + (data.tools.length - added) + ' 个重复网址。';
 }
 
 /* ---------- 右键菜单：管理单个工具 / 分类 ---------- */
@@ -511,7 +529,7 @@ function bind() {
   $("#searchForm").addEventListener("submit", e => {
     e.preventDefault();
     const q = $("#q").value.trim();
-    if (q) window.open($("#engine").value + encodeURIComponent(q), "_blank");
+    if (q) location.assign($("#engine").value + encodeURIComponent(q));
   });
   document.addEventListener("contextmenu", e => {
     if (!$("#toolOverlay").hidden || !$("#settingsOverlay").hidden) return;
@@ -543,10 +561,10 @@ function bind() {
     if (e.key === "Escape") {
       if (!$("#ctxMenu").hidden) return closeCtxMenu();
       if (!$("#toolOverlay").hidden) return $("#toolOverlay").hidden = true;
-      if (!$("#settingsOverlay").hidden) return $("#settingsOverlay").hidden = true;
+      if (!$("#settingsOverlay").hidden) return $("#settingsClose").click();
       setMode(false);
     }
-    if (e.key === "/" && document.activeElement !== $("#q") &&
+    if ($("#settingsOverlay").hidden && e.key === "/" && document.activeElement !== $("#q") &&
         !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) {
       e.preventDefault(); $("#q").focus();
     }
@@ -568,46 +586,58 @@ function bind() {
   });
   $("#fetchBtn").onclick = autoFetch;
   $("#fUrl").addEventListener("blur", () => {
-    if ($("#fUrl").value.trim() && !$("#fName").value.trim()) autoFetch();
+    if (!globalThis.chrome?.runtime?.getManifest().optional_host_permissions &&
+        $("#fUrl").value.trim() && !$("#fName").value.trim()) autoFetch();
   });
   $("#toolSave").onclick = saveTool;
   $("#toolCancel").onclick = () => $("#toolOverlay").hidden = true;
   $("#settingsBtn").onclick = () => {
     $("#bgStatus").textContent = "";
     $("#settingsOverlay").hidden = false;
+    previewBg();
+    $("#bgPick").focus();
   };
-  $("#settingsClose").onclick = () => $("#settingsOverlay").hidden = true;
-  $("#bgFile").addEventListener("change", async e => {
-    if (e.target.files[0]) await setLocalBg(e.target.files[0]);
+  $("#settingsClose").onclick = () => {
+    $("#settingsOverlay").hidden = true;
+    $("#bgThumb").replaceChildren();
+    $("#settingsBtn").focus();
+  };
+  $("#bgPick").onclick = () => $("#bgFile").click();
+  $("#bgFile").addEventListener("change", e => {
+    const file = e.target.files[0];
+    e.target.value = "";
+    if (file) changeBg(file);
   });
-  $("#bgUrlApply").onclick = async () => {
-    const url = $("#bgUrl").value.trim();
-    if (!url) return;
-    state.bg = { kind: "url", url };
-    await save(); await applyBg();
-    $("#bgStatus").textContent = "已应用在线背景。";
+  $("#bgUrlApply").onclick = () => changeBg($("#bgUrl").value.trim());
+  $("#bgUrl").onkeydown = e => {
+    if (e.key === "Enter" && !e.isComposing) $("#bgUrlApply").click();
   };
   $("#bgReset").onclick = async () => {
     state.bg = { kind: "default" };
     await idb.del("bgBlob").catch(() => {});
     await save(); await applyBg();
+    previewBg();
     $("#bgStatus").textContent = "已恢复默认背景。";
   };
   $("#exportBtn").onclick = exportData;
   $("#importBtn").onclick = () => $("#importFile").click();
   $("#importFile").addEventListener("change", async e => {
     if (!e.target.files[0]) return;
-    try { await importData(e.target.files[0]); }
+    const file = e.target.files[0];
+    e.target.value = "";
+    try { await importData(file); }
     catch { $("#bgStatus").textContent = "导入失败：文件格式不对。"; }
   });
   for (const id of ["#toolOverlay", "#settingsOverlay"]) {
-    $(id).addEventListener("click", e => { if (e.target === $(id)) $(id).hidden = true; });
+    $(id).addEventListener("click", e => { if (e.target !== $(id)) return;
+      if (id === "#settingsOverlay") $("#settingsClose").click();
+      else $(id).hidden = true; });
   }
 }
 
 /* ---------- 启动 ---------- */
 (async () => {
-  await load();
+  state = await getState();
   applyTheme(state.theme ||
     (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"));
   await applyBg();

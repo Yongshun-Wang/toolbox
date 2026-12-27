@@ -48,6 +48,7 @@ $("#cat").addEventListener("change", async e => {
   const name = prompt("新分类名称（可以带 emoji，如 📚 学习）：");
   if (!name?.trim()) { fillCats(); return; }
   const cat = { id: uid(), name: name.trim() };
+  state = await getState();
   state.categories.push(cat);
   await saveState(state);
   fillCats(cat.id);
@@ -58,6 +59,12 @@ $("#save").onclick = async () => {
     return;
   }
   if ($("#cat").value === "__new") { $("#status").textContent = "先选择分类。"; return; }
+  state = await getState();
+  if (!state.categories.some(c => c.id === $("#cat").value)) {
+    fillCats();
+    $("#status").textContent = "分类已变更，请重新选择。";
+    return;
+  }
   state.tools.push({
     id: uid(),
     name: $("#name").value.trim() || page.title,
