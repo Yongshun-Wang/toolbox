@@ -437,9 +437,12 @@ async function importData(file) {
   const data = JSON.parse(await file.text());
   if (!Array.isArray(data.tools) || !Array.isArray(data.categories))
     throw new Error("格式不对");
-  state = data;
-  await save(); applyTheme(state.theme || "dark"); await applyBg(); render();
-  $("#bgStatus").textContent = "配置已导入，并将同步到你的浏览器账户。";
+  /* 只导入工具与分类，主题/背景/置顶等其他设置保持不变 */
+  const pinnedUrls = new Set(state.tools.filter(t => state.pins.includes(t.id)).map(t => t.url));
+  state = { ...state, categories: data.categories, tools: data.tools,
+    pins: data.tools.filter(t => pinnedUrls.has(t.url)).map(t => t.id) };
+  await save(); render();
+  $("#bgStatus").textContent = "工具配置已导入，其他设置保持不变，并将同步到你的浏览器账户。";
 }
 
 /* ---------- 右键菜单：管理单个工具 / 分类 ---------- */
