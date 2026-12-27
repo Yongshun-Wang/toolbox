@@ -112,3 +112,41 @@ footer a{color:var(--accent);text-decoration:none}
 .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
 .modal-actions.spread{justify-content:space-between;flex-wrap:wrap}
 @media (max-width:640px){.grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}}
+
+/* 聚焦模式置顶简化条 */
+#pinnedStrip{display:none}
+body.mode-focus #pinnedStrip{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;
+  margin:22px auto 0;max-width:760px;animation:riseIn .55s ease both}
+.pin-chip{display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:#1c2440;
+  background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.65);border-radius:999px;
+  padding:7px 16px 7px 9px;font-size:14px;backdrop-filter:blur(12px);
+  transition:transform .15s,background .15s}
+.pin-chip:hover{background:rgba(255,255,255,.85);transform:translateY(-2px)}
+.pin-chip img{width:22px;height:22px;border-radius:6px;background:#fff;padding:2px}
+.pin-chip .letter{position:static;width:22px;height:22px;font-size:12px;border-radius:6px}
+
+/* 右键菜单 */
+.ctx-menu{position:fixed;z-index:20;min-width:168px;padding:6px;border-radius:14px;
+  background:var(--bg2);border:1px solid var(--border);box-shadow:var(--shadow);
+  animation:menuIn .16s ease both}
+[data-theme="light"] .ctx-menu{background:#fff}
+.ctx-menu[hidden]{display:none}
+.ctx-menu button{display:block;width:100%;text-align:left;border:0;background:none;cursor:pointer;
+  color:var(--text);font-size:14px;padding:9px 12px;border-radius:9px}
+.ctx-menu button:hover{background:var(--card-hover)}
+.ctx-menu button.danger{color:#e5484d}
+@keyframes menuIn{from{opacity:0;transform:scale(.96) translateY(-4px)}to{opacity:1;transform:none}}
+
+/* 聚焦 ↔ 全显示平滑动画 */
+.toolbar{transition:margin-top .6s cubic-bezier(.22,.8,.3,1)}
+.searchbox{transition:flex-basis .6s cubic-bezier(.22,.8,.3,1),background .6s ease}
+.clock{transition:color .6s ease}
+@keyframes riseIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+body.mode-tools .tabs,body.mode-tools .hint,body.mode-tools footer{animation:riseIn .5s ease both}
+body.mode-tools section{animation:riseIn .55s ease both}
+body.mode-tools section:nth-of-type(2){animation-delay:.05s}
+body.mode-tools section:nth-of-type(3){animation-delay:.1s}
+body.mode-tools section:nth-of-type(4){animation-delay:.15s}
+body.mode-tools section:nth-of-type(5){animation-delay:.2s}
+body.mode-tools section:nth-of-type(n+6){animation-delay:.25s}
+body.mode-tools .btn{animation:riseIn .45s ease both}

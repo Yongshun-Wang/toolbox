@@ -27,12 +27,11 @@
       <button type="submit">搜索</button>
     </div>
     <button class="btn tools-only" type="button" id="addToolBtn">＋ 添加工具</button>
-    <button class="btn tools-only" type="button" id="addCatBtn">＋ 分类</button>
-    <button class="btn tools-only" type="button" id="manageBtn">🛠️ 管理</button>
     <button class="btn tools-only" type="button" id="settingsBtn">🎨 背景</button>
     <button class="btn tools-only" type="button" id="themeBtn" aria-label="切换浅色/深色主题">🌙 深色</button>
   </form>
-  <p class="hint tools-only">按 <kbd>/</kbd> 聚焦搜索 · 输入关键词筛选 · 拖动卡片可换分类或排序 · 点 ☆ 置顶 · 右键或 Esc 回到聚焦界面</p>
+  <div id="pinnedStrip" aria-label="置顶工具"></div>
+  <p class="hint tools-only">按 <kbd>/</kbd> 聚焦搜索 · 输入关键词筛选 · 拖动卡片换分类或排序 · 右键卡片管理工具 · 右键空白或 Esc 回到聚焦界面</p>
 
   <p class="focus-hint">右键显示工具</p>
   <nav class="tabs tools-only" id="tabs"></nav>
@@ -92,6 +91,8 @@
     </div>
   </div>
 </div>
+
+<div class="ctx-menu" id="ctxMenu" hidden></div>
 
 <script src="seed.js"></script>
 <script src="bg.js"></script>

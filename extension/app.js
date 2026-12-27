@@ -62,7 +62,6 @@ const idb = {
 /* ---------- 状态 ---------- */
 let state = null;
 let activeCat = "全部";
-let managing = false;
 let editingToolId = null;
 let fetchedIcon = "";
 
@@ -138,13 +137,18 @@ function cardHtml(t) {
     ${iconHtml(t)}
     <span><span class="name">${esc(t.name)}</span><div class="desc">${esc(t.desc)}</div></span>
     <button class="pin ${state.pins.includes(t.id) ? "on" : ""}" data-pin="${t.id}" title="置顶">⭐</button>
-    <span class="card-actions">
-      <button class="mini" data-edit="${t.id}">编辑</button>
-      <button class="mini" data-del="${t.id}">删除</button>
-    </span>
   </a>`;
 }
+function renderPinned() {
+  const pinned = state.tools.filter(t => state.pins.includes(t.id));
+  $("#pinnedStrip").innerHTML = pinned.map(t =>
+    `<a class="pin-chip" href="${esc(t.url)}" target="_blank" rel="noopener" title="${esc(t.desc || t.name)}">` +
+    `<span class="iconwrap" style="width:22px;height:22px">` +
+    `<span class="letter" style="background:hsl(${[...t.name].reduce((a,c)=>a+c.charCodeAt(0),0)%360} 65% 55%)">${esc(t.name[0] || "?")}</span>` +
+    `<img src="${esc(iconFor(t))}" alt="" onerror="this.remove()"></span>${esc(t.name)}</a>`).join("");
+}
 function render() {
+  renderPinned();
   const kw = $("#q").value.trim().toLowerCase();
   const secs = sections();
   const cats = ["全部", ...secs.map(s => s.name)];
@@ -165,11 +169,7 @@ function render() {
         (t.name + " " + t.desc + " " + t.url).toLowerCase().includes(kw));
       if (!items.length && kw) return "";
       visible += items.length;
-      const actions = s.id === "__pin" ? "" :
-        `<span class="cat-actions">
-           <button class="mini" data-rename-cat="${s.id}">改名</button>
-           <button class="mini" data-del-cat="${s.id}">删分类</button>
-         </span>`;
+      const actions = "";
       return `<section data-section="${s.id}"><h2>${esc(s.name)}<span class="count">${items.length} 个</span>${actions}</h2>
         <div class="grid">${items.map(cardHtml).join("")}</div></section>`;
     }).join("");
@@ -178,8 +178,6 @@ function render() {
   document.querySelectorAll("section[data-section]").forEach(sec => {
     if (sec.dataset.section !== "__pin") addDropTarget(sec, sec.dataset.section, null);
   });
-  document.querySelectorAll("[data-rename-cat]").forEach(b => b.onclick = () => renameCat(b.dataset.renameCat));
-  document.querySelectorAll("[data-del-cat]").forEach(b => b.onclick = () => deleteCat(b.dataset.delCat));
 }
 function bindCards() {
   document.querySelectorAll(".card").forEach(card => {
@@ -198,17 +196,6 @@ function bindCards() {
     const id = b.dataset.pin;
     state.pins = state.pins.includes(id)
       ? state.pins.filter(x => x !== id) : [...state.pins, id];
-    await save(); render();
-  });
-  document.querySelectorAll("[data-edit]").forEach(b => b.onclick = e => {
-    e.preventDefault(); e.stopPropagation(); openToolModal(b.dataset.edit);
-  });
-  document.querySelectorAll("[data-del]").forEach(b => b.onclick = async e => {
-    e.preventDefault(); e.stopPropagation();
-    const tool = state.tools.find(t => t.id === b.dataset.del);
-    if (!confirm(`删除工具「${tool?.name}」？`)) return;
-    state.tools = state.tools.filter(t => t.id !== b.dataset.del);
-    state.pins = state.pins.filter(x => x !== b.dataset.del);
     await save(); render();
   });
 }
@@ -237,12 +224,6 @@ function addDropTarget(el, catId, beforeToolId) {
 }
 
 /* ---------- 分类增删改 ---------- */
-async function addCat() {
-  const name = prompt("新分类名称（可以带 emoji，如 📚 学习）：");
-  if (!name?.trim()) return;
-  state.categories.push({ id: uid(), name: name.trim() });
-  await save(); render();
-}
 async function renameCat(id) {
   const cat = state.categories.find(c => c.id === id);
   const name = prompt("分类名称：", cat.name);
@@ -320,11 +301,17 @@ function openToolModal(toolId) {
   $("#fName").value = tool?.name || "";
   $("#fDesc").value = tool?.desc || "";
   $("#fetchStatus").textContent = "";
-  $("#fCat").innerHTML = state.categories.map(c =>
-    `<option value="${c.id}" ${tool?.catId === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("");
+  fillCatSelect(tool?.catId);
   updateIconPreview(tool ? iconFor(tool) : "");
   $("#toolOverlay").hidden = false;
   $("#fUrl").focus();
+}
+function fillCatSelect(selectedId) {
+  $("#fCat").innerHTML =
+    `<option value="__new">＋ 自定义分类…</option>` +
+    state.categories.map(c =>
+      `<option value="${c.id}" ${selectedId === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("");
+  if (!selectedId && state.categories[0]) $("#fCat").value = state.categories[0].id;
 }
 function updateIconPreview(src) {
   $("#fIconPreview").innerHTML = src ? `<img src="${esc(src)}" alt="">` : "（自动获取后显示）";
@@ -393,6 +380,44 @@ async function importData(file) {
   $("#bgStatus").textContent = "备份已导入。";
 }
 
+/* ---------- 右键菜单：管理单个工具 / 分类 ---------- */
+function closeCtxMenu() { $("#ctxMenu").hidden = true; }
+function showCtxMenu(x, y, items) {
+  const menu = $("#ctxMenu");
+  menu.innerHTML = items.map((it, i) =>
+    `<button data-ctx="${i}" class="${it.danger ? "danger" : ""}">${esc(it.label)}</button>`).join("");
+  menu.hidden = false;
+  menu.style.left = Math.min(x, innerWidth - menu.offsetWidth - 12) + "px";
+  menu.style.top = Math.min(y, innerHeight - menu.offsetHeight - 12) + "px";
+  menu.querySelectorAll("[data-ctx]").forEach(b => b.onclick = () => {
+    closeCtxMenu();
+    items[Number(b.dataset.ctx)].fn();
+  });
+}
+function toolCtxMenu(e, tool) {
+  const pinned = state.pins.includes(tool.id);
+  showCtxMenu(e.clientX, e.clientY, [
+    { label: "✏️ 编辑工具", fn: () => openToolModal(tool.id) },
+    { label: pinned ? "⭐ 取消置顶" : "⭐ 置顶（聚焦模式显示）", fn: async () => {
+        state.pins = pinned ? state.pins.filter(x => x !== tool.id)
+                            : [...state.pins, tool.id];
+        await save(); render();
+      } },
+    { label: "🗑️ 删除工具", danger: true, fn: async () => {
+        if (!confirm(`删除工具「${tool.name}」？`)) return;
+        state.tools = state.tools.filter(t => t.id !== tool.id);
+        state.pins = state.pins.filter(x => x !== tool.id);
+        await save(); render();
+      } }
+  ]);
+}
+function catCtxMenu(e, catId) {
+  showCtxMenu(e.clientX, e.clientY, [
+    { label: "✏️ 分类改名", fn: () => renameCat(catId) },
+    { label: "🗑️ 删除分类", danger: true, fn: () => deleteCat(catId) }
+  ]);
+}
+
 /* ---------- 模式与主题 ---------- */
 function setMode(tools) {
   document.body.classList.toggle("mode-tools", tools);
@@ -422,7 +447,24 @@ function bind() {
   document.addEventListener("contextmenu", e => {
     if (!$("#toolOverlay").hidden || !$("#settingsOverlay").hidden) return;
     e.preventDefault();
+    const card = e.target.closest(".card");
+    if (card && document.body.classList.contains("mode-tools")) {
+      const tool = state.tools.find(t => t.id === card.dataset.tool);
+      if (tool) return toolCtxMenu(e, tool);
+    }
+    const sec = e.target.closest("section[data-section]");
+    const tab = e.target.closest(".tab");
+    const catName = sec ? null : tab?.dataset.cat;
+    const catId = sec?.dataset.section ||
+      state.categories.find(c => c.name === catName)?.id;
+    if (catId && catId !== "__pin" &&
+        document.body.classList.contains("mode-tools") &&
+        (e.target.closest("h2") || tab)) return catCtxMenu(e, catId);
+    closeCtxMenu();
     setMode(!document.body.classList.contains("mode-tools"));
+  });
+  document.addEventListener("click", e => {
+    if (!e.target.closest("#ctxMenu")) closeCtxMenu();
   });
   document.addEventListener("dblclick", e => {
     if (e.target.closest("a,button,select,input,.modal")) return;
@@ -430,6 +472,7 @@ function bind() {
   });
   document.addEventListener("keydown", e => {
     if (e.key === "Escape") {
+      if (!$("#ctxMenu").hidden) return closeCtxMenu();
       if (!$("#toolOverlay").hidden) return $("#toolOverlay").hidden = true;
       if (!$("#settingsOverlay").hidden) return $("#settingsOverlay").hidden = true;
       setMode(false);
@@ -440,17 +483,20 @@ function bind() {
     }
   });
   $("#addToolBtn").onclick = () => openToolModal(null);
-  $("#addCatBtn").onclick = addCat;
-  $("#manageBtn").onclick = () => {
-    managing = !managing;
-    document.body.classList.toggle("managing", managing);
-    $("#manageBtn").classList.toggle("on", managing);
-    $("#manageBtn").textContent = managing ? "✅ 完成" : "🛠️ 管理";
-  };
   $("#themeBtn").onclick = async () => {
     applyTheme(document.documentElement.dataset.theme === "light" ? "dark" : "light");
     await save();
   };
+  $("#fCat").addEventListener("change", async e => {
+    if (e.target.value !== "__new") return;
+    const name = prompt("新分类名称（可以带 emoji，如 📚 学习）：");
+    if (!name?.trim()) { fillCatSelect(state.categories[0]?.id); return; }
+    const cat = { id: uid(), name: name.trim() };
+    state.categories.push(cat);
+    await save();
+    fillCatSelect(cat.id);
+    render();
+  });
   $("#fetchBtn").onclick = autoFetch;
   $("#fUrl").addEventListener("blur", () => {
     if ($("#fUrl").value.trim() && !$("#fName").value.trim()) autoFetch();
