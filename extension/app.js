@@ -4,6 +4,10 @@
    工具增删改、拖拽换分类与排序、按链接自动获取名称与图标。 */
 const $ = s => document.querySelector(s);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+/* 图标加载失败时移除图片（不用内联 onerror，扩展 CSP 会拦截） */
+document.addEventListener("error", e => {
+  if (e.target?.tagName === "IMG") e.target.remove();
+}, true);
 const esc = s => String(s ?? "").replace(/[&<>"']/g,
   c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
@@ -181,7 +185,7 @@ function iconFor(tool) {
 function iconHtml(tool) {
   const hue = [...tool.name].reduce((a, c) => a + c.charCodeAt(0), 0) % 360;
   return `<span class="iconwrap"><span class="letter" style="background:hsl(${hue} 65% 55%)">${esc(tool.name[0] || "?")}</span>` +
-    `<img src="${esc(iconFor(tool))}" alt="" loading="lazy" onerror="this.remove()"></span>`;
+    `<img src="${esc(iconFor(tool))}" alt="" loading="lazy"></span>`;
 }
 
 /* ---------- 渲染 ---------- */
@@ -207,7 +211,7 @@ function renderPinned() {
     `<a class="pin-chip" href="${esc(t.url)}" target="_blank" rel="noopener" title="${esc(t.desc || t.name)}">` +
     `<span class="iconwrap" style="width:22px;height:22px">` +
     `<span class="letter" style="background:hsl(${[...t.name].reduce((a,c)=>a+c.charCodeAt(0),0)%360} 65% 55%)">${esc(t.name[0] || "?")}</span>` +
-    `<img src="${esc(iconFor(t))}" alt="" onerror="this.remove()"></span>${esc(t.name)}</a>`).join("");
+    `<img src="${esc(iconFor(t))}" alt=""></span>${esc(t.name)}</a>`).join("");
 }
 function render() {
   renderPinned();
