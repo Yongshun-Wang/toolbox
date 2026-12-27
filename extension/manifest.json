@@ -1,0 +1,1 @@
+{"action":{"default_popup":"popup.html","default_title":"我的工具箱"},"chrome_url_overrides":{"newtab":"newtab.html"},"description":"个人聚合工具导航：聚焦搜索、右键显示工具，支持自定义背景、分类与工具增删改、拖拽换分类、自动抓取站点名称与图标。","host_permissions":["<all_urls>"],"manifest_version":3,"name":"我的工具箱","permissions":["storage","unlimitedStorage"],"version":"1.0.0"}

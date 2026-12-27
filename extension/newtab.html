@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>我的工具箱 · My Toolbox</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="mode-focus">
+<div class="bg" id="bg" aria-hidden="true"></div>
+<div class="wrap">
+  <header>
+    <div class="clock"><div class="time" id="time">--:--</div><div class="date" id="date"></div></div>
+  </header>
+
+  <form class="toolbar" id="searchForm">
+    <div class="searchbox">
+      <select id="engine" aria-label="搜索引擎">
+        <option value="https://www.google.com/search?q=">Google</option>
+        <option value="https://www.bing.com/search?q=">Bing</option>
+        <option value="https://duckduckgo.com/?q=">DuckDuckGo</option>
+        <option value="https://www.youtube.com/results?search_query=">YouTube</option>
+        <option value="https://github.com/search?q=">GitHub</option>
+        <option value="https://scholar.google.com/scholar?q=">Scholar</option>
+      </select>
+      <input id="q" type="text" placeholder="搜索，或右键显示工具…" autocomplete="off">
+      <button type="submit">搜索</button>
+    </div>
+    <button class="btn tools-only" type="button" id="addToolBtn">＋ 添加工具</button>
+    <button class="btn tools-only" type="button" id="addCatBtn">＋ 分类</button>
+    <button class="btn tools-only" type="button" id="manageBtn">🛠️ 管理</button>
+    <button class="btn tools-only" type="button" id="settingsBtn">🎨 背景</button>
+    <button class="btn tools-only" type="button" id="themeBtn" aria-label="切换浅色/深色主题">🌙 深色</button>
+  </form>
+  <p class="hint tools-only">按 <kbd>/</kbd> 聚焦搜索 · 输入关键词筛选 · 拖动卡片可换分类或排序 · 点 ☆ 置顶 · 右键或 Esc 回到聚焦界面</p>
+
+  <p class="focus-hint">右键显示工具</p>
+  <nav class="tabs tools-only" id="tabs"></nav>
+  <main id="main" class="tools-only"></main>
+  <p class="empty tools-only" id="empty">没有匹配的工具，换个关键词试试。</p>
+
+  <footer class="tools-only">
+    个人聚合导航 · 数据保存在浏览器本地 · 源码在
+    <a href="https://github.com/Yongshun-Wang/toolbox" target="_blank" rel="noopener">GitHub</a>
+  </footer>
+</div>
+
+<div class="overlay" id="toolOverlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true">
+    <h3 id="toolModalTitle">添加工具</h3>
+    <label>网址
+      <span class="row">
+        <input id="fUrl" type="url" placeholder="https://example.com">
+        <button type="button" class="small" id="fetchBtn">自动获取</button>
+      </span>
+    </label>
+    <p class="status" id="fetchStatus"></p>
+    <label>名称 <input id="fName" type="text" placeholder="自动获取或手动填写"></label>
+    <label>说明 <input id="fDesc" type="text" placeholder="一句话说明（可留空）"></label>
+    <label>分类 <select id="fCat"></select></label>
+    <div class="icon-preview">图标 <span id="fIconPreview"></span></div>
+    <div class="modal-actions">
+      <button type="button" class="small ghost" id="toolCancel">取消</button>
+      <button type="button" class="small primary" id="toolSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="settingsOverlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true">
+    <h3>背景与数据</h3>
+    <label>本地图片 / 动图 / 视频
+      <input id="bgFile" type="file" accept="image/*,video/mp4,video/webm">
+    </label>
+    <label>在线图片 / 动图 / 视频网址
+      <span class="row">
+        <input id="bgUrl" type="url" placeholder="https://…/bg.gif 或 .mp4">
+        <button type="button" class="small" id="bgUrlApply">应用</button>
+      </span>
+    </label>
+    <p class="status" id="bgStatus"></p>
+    <div class="modal-actions spread">
+      <button type="button" class="small ghost" id="bgReset">恢复默认背景</button>
+      <span>
+        <button type="button" class="small ghost" id="exportBtn">导出备份</button>
+        <button type="button" class="small ghost" id="importBtn">导入备份</button>
+        <input id="importFile" type="file" accept="application/json" hidden>
+      </span>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="small primary" id="settingsClose">完成</button>
+    </div>
+  </div>
+</div>
+
+<script src="seed.js"></script>
+<script src="bg.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
