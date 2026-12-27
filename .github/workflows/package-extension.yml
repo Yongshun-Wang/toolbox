@@ -1,0 +1,33 @@
+name: Package extension
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "extension/**"
+      - ".github/workflows/package-extension.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Zip extension
+        run: |
+          cd extension
+          zip -r ../toolbox-extension.zip . -x "*.DS_Store"
+          cd ..
+          ls -lh toolbox-extension.zip
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: extension-latest
+          name: 工具箱浏览器扩展（最新版）
+          body: |
+            下载 toolbox-extension.zip，解压后在 Chrome/Edge 扩展管理页开启开发者模式，
+            选择「加载已解压的扩展程序」指向解压目录即可。说明见 extension/README.md。
+          files: toolbox-extension.zip
