@@ -72,13 +72,75 @@ function seedState() {
     tools.push({ id: uid(), name, desc, url, catId: "cat" + i, icon: "" })));
   return { categories, tools, pins: [], theme: "", bg: { kind: "default" } };
 }
-async function save() { await storage.set("toolboxState", state); }
+/* ---------- 账户同步：工具/分类/置顶/主题经 chrome.storage.sync
+   跟随浏览器账户在设备间同步（背景图与图标文件太大，只存本机） ---------- */
+let applyingRemote = false;
+function syncPayload() {
+  return {
+    categories: state.categories,
+    tools: state.tools.map(t => ({ ...t,
+      icon: t.icon && !t.icon.startsWith("data:") ? t.icon : "" })),
+    pins: state.pins, theme: state.theme, updatedAt: state.updatedAt || 0
+  };
+}
+async function pushSync() {
+  if (!globalThis.chrome?.storage?.sync) return;
+  try {
+    const text = JSON.stringify(syncPayload());
+    const chunks = {};
+    const n = Math.ceil(text.length / 6000);
+    for (let i = 0; i < n; i++) chunks["sync" + i] = text.slice(i * 6000, (i + 1) * 6000);
+    chunks.syncMeta = { n, updatedAt: state.updatedAt || 0 };
+    await chrome.storage.sync.set(chunks);
+  } catch { /* 超限或未登录账户时静默，本机数据不受影响 */ }
+}
+async function pullSync() {
+  if (!globalThis.chrome?.storage?.sync) return null;
+  try {
+    const meta = (await chrome.storage.sync.get("syncMeta")).syncMeta;
+    if (!meta?.n) return null;
+    const keys = Array.from({ length: meta.n }, (_, i) => "sync" + i);
+    const parts = await chrome.storage.sync.get(keys);
+    return JSON.parse(keys.map(k => parts[k] || "").join(""));
+  } catch { return null; }
+}
+function applyRemote(remote) {
+  if (!remote || !Array.isArray(remote.tools)) return false;
+  const localIcons = new Map(state.tools.filter(t => t.icon).map(t => [t.url, t.icon]));
+  state = { ...state, categories: remote.categories, pins: remote.pins || [],
+    theme: remote.theme || "", updatedAt: remote.updatedAt || 0,
+    tools: remote.tools.map(t => ({ ...t, icon: t.icon || localIcons.get(t.url) || "" })) };
+  return true;
+}
+async function save() {
+  if (!applyingRemote) state.updatedAt = Date.now();
+  await storage.set("toolboxState", state);
+  if (!applyingRemote) pushSync();
+}
 async function load() {
   state = await storage.get("toolboxState");
   if (!state || !Array.isArray(state.tools) || !Array.isArray(state.categories)) {
     state = seedState();
+    const remote = await pullSync();
+    if (remote && applyRemote(remote)) { await storage.set("toolboxState", state); return; }
     await save();
+    return;
   }
+  const remote = await pullSync();
+  if (remote && (remote.updatedAt || 0) > (state.updatedAt || 0) && applyRemote(remote))
+    await storage.set("toolboxState", state);
+}
+if (globalThis.chrome?.storage?.onChanged) {
+  chrome.storage.onChanged.addListener(async (changes, area) => {
+    if (area !== "sync" || !changes.syncMeta) return;
+    const remote = await pullSync();
+    if (remote && (remote.updatedAt || 0) > (state.updatedAt || 0) && applyRemote(remote)) {
+      applyingRemote = true;
+      await storage.set("toolboxState", state);
+      applyingRemote = false;
+      applyTheme(state.theme || "dark"); render();
+    }
+  });
 }
 
 /* ---------- 背景 ---------- */
@@ -367,7 +429,7 @@ async function exportData() {
   const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = "toolbox-backup.json";
+  a.download = "sunshine-config.json";
   a.click();
   URL.revokeObjectURL(a.href);
 }
@@ -377,7 +439,7 @@ async function importData(file) {
     throw new Error("格式不对");
   state = data;
   await save(); applyTheme(state.theme || "dark"); await applyBg(); render();
-  $("#bgStatus").textContent = "备份已导入。";
+  $("#bgStatus").textContent = "配置已导入，并将同步到你的浏览器账户。";
 }
 
 /* ---------- 右键菜单：管理单个工具 / 分类 ---------- */
