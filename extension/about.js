@@ -14,7 +14,7 @@ async function refresh() {
       ? '<span class="badge">有新版本</span>'
       : '<span class="badge ok">已是最新</span>';
     $("#updateBtn").disabled = !hasUpdate;
-    $("#updateBtn").textContent = hasUpdate ? `下载更新 v${latest}` : "已是最新版本";
+    $("#updateBtn").textContent = hasUpdate ? `一键更新到 v${latest}` : "已是最新版本";
     if (!hasUpdate) chrome.action.setBadgeText({ text: "" });
     $("#changelog").innerHTML = changelog.length
       ? changelog.map(c =>
@@ -28,5 +28,13 @@ async function refresh() {
   }
 }
 $("#checkBtn").onclick = refresh;
-$("#updateBtn").onclick = () => chrome.tabs.create({ url: DOWNLOAD_URL });
+$("#updateBtn").onclick = () => {
+  chrome.tabs.create({ url: DOWNLOAD_URL });           // 1. 下载新版 zip
+  const extPage = /Edg\//.test(navigator.userAgent)
+    ? "edge://extensions" : "chrome://extensions";
+  setTimeout(() => chrome.tabs.create({ url: extPage }), 800); // 2. 打开扩展管理页
+  $("#status").innerHTML =
+    "已开始下载并打开扩展管理页。最后两步：① 把下载的 zip 解压，覆盖原来的扩展文件夹；" +
+    "② 在扩展管理页点 sunshine起始页 卡片上的刷新按钮。你的工具、分类和背景都会保留。";
+};
 refresh();
