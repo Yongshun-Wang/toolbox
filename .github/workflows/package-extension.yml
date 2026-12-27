@@ -26,7 +26,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: extension-latest
-          name: 工具箱浏览器扩展（最新版）
+          name: sunshine起始页（最新版）
           body: |
             下载 toolbox-extension.zip，解压后在 Chrome/Edge 扩展管理页开启开发者模式，
             选择「加载已解压的扩展程序」指向解压目录即可。说明见 extension/README.md。
