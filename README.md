@@ -5,6 +5,12 @@
 
 **在线访问：** https://yongshun-wang.github.io/toolbox/
 
+**浏览器扩展版：** 在 [Releases](../../releases) 下载 `toolbox-extension.zip`，
+解压后以「加载已解压的扩展程序」装入 Chrome / Edge，新标签页即是工具箱。
+扩展版额外支持：自定义背景（本地/在线图片、GIF 动图、视频）、自定义分类、
+拖拽卡片换分类与排序、工具自由增删改、按链接自动获取名称与图标。
+安装与功能说明见 [`extension/README.md`](extension/README.md)。
+
 ## 功能
 
 - 聚焦模式：打开页面默认聚焦搜索框，背景图全屏显示、不显示快捷链接；
