@@ -1,0 +1,5 @@
+/store/dist/
+/store/toolbox-edge-store.zip
+/toolbox-extension.zip
+__pycache__/
+*.pyc

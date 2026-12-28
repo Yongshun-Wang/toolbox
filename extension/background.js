@@ -1,12 +1,13 @@
 "use strict";
 /* 后台：扩展图标右键菜单、网页右键保存、自动检查更新并推送提醒 */
-importScripts("seed.js", "common.js");
+importScripts("seed.js", "common.js", "updater.js");
+const manualUpdates = typeof checkUpdate === "function";
 
 function createMenus() {
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({ id: "about", title: "ℹ️ 关于sunshine起始页",
       contexts: ["action"] });
-    chrome.contextMenus.create({ id: "check-update", title: "🔄 检查更新",
+    if (manualUpdates) chrome.contextMenus.create({ id: "check-update", title: "🔄 检查更新",
       contexts: ["action"] });
     chrome.contextMenus.create({ id: "open", title: "☀️ 打开sunshine起始页",
       contexts: ["action"] });
@@ -45,29 +46,34 @@ async function runUpdateCheck(manual) {
 
 chrome.runtime.onInstalled.addListener(() => {
   createMenus();
-  chrome.alarms.create("check-update", { periodInMinutes: 60 * 12 });
-  runUpdateCheck(false);
+  if (manualUpdates) {
+    chrome.alarms.create("check-update", { periodInMinutes: 60 * 12 });
+    runUpdateCheck(false);
+  }
 });
-chrome.runtime.onStartup.addListener(() => { createMenus(); runUpdateCheck(false); });
-chrome.alarms.onAlarm.addListener(a => {
-  if (a.name === "check-update") runUpdateCheck(false);
-});
-chrome.notifications.onClicked.addListener(() => {
-  chrome.tabs.create({ url: chrome.runtime.getURL("about.html") });
-});
+chrome.runtime.onStartup.addListener(() => { createMenus(); if (manualUpdates) runUpdateCheck(false); });
+if (manualUpdates) {
+  chrome.alarms.onAlarm.addListener(a => {
+    if (a.name === "check-update") runUpdateCheck(false);
+  });
+  chrome.notifications.onClicked.addListener(() => {
+    chrome.tabs.create({ url: chrome.runtime.getURL("about.html") });
+  });
+}
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   if (info.menuItemId === "about") {
     chrome.tabs.create({ url: chrome.runtime.getURL("about.html") });
   } else if (info.menuItemId === "open") {
     chrome.tabs.create({ url: chrome.runtime.getURL("newtab.html") });
-  } else if (info.menuItemId === "check-update") {
+  } else if (manualUpdates && info.menuItemId === "check-update") {
     const r = await runUpdateCheck(true);
     if (r?.hasUpdate)
       chrome.tabs.create({ url: chrome.runtime.getURL("about.html") });
   } else if (info.menuItemId === "save-page") {
     const url = info.linkUrl || info.pageUrl || tab?.url || "";
     const title = info.linkUrl ? "" : (tab?.title || "");
-    const params = new URLSearchParams({ mode: "save", url, title });
+    const icon = info.linkUrl ? "" : (tab?.favIconUrl || "");
+    const params = new URLSearchParams({ mode: "save", url, title, icon });
     chrome.windows.create({
       url: chrome.runtime.getURL("popup.html") + "?" + params,
       type: "popup", width: 360, height: 520
@@ -75,7 +81,7 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   }
 });
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-  if (msg.type === "checkUpdate") {
+  if (manualUpdates && msg.type === "checkUpdate") {
     runUpdateCheck(false).then(sendResponse);
     return true;
   }

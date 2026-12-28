@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - "extension/**"
+      - "store/build_store.py"
+      - "tests/**"
       - ".github/workflows/package-extension.yml"
   workflow_dispatch:
 
@@ -16,6 +18,24 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Read version
+        id: version
+        run: echo "version=$(python -c 'import json; print(json.load(open("extension/manifest.json"))["version"])')" >> "$GITHUB_OUTPUT"
+      - name: Install builder dependency
+        run: python -m pip install Pillow
+      - name: Build store package and check channel parity
+        run: |
+          python -m unittest discover -s tests -p "test_*.py"
+          node tests/popup-smoke.mjs
+          node tests/state-smoke.mjs
+          node tests/newtab-smoke.mjs
+          node tests/about-smoke.mjs
+      - name: Save Edge store upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: toolbox-edge-store-${{ steps.version.outputs.version }}
+          path: store/toolbox-edge-store.zip
+          if-no-files-found: error
       - name: Zip extension
         run: |
           cd extension
@@ -26,7 +46,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: extension-latest
-          name: sunshine起始页 1.1.0
+          name: sunshine起始页 ${{ steps.version.outputs.version }}
           body: |
             下载 toolbox-extension.zip，解压后在 Chrome/Edge 扩展管理页开启开发者模式，
             选择「加载已解压的扩展程序」指向解压目录即可。说明见 extension/README.md。

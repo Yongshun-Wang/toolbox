@@ -22,6 +22,7 @@
   .page .u{font-size:12px;color:#5b6a8f;word-break:break-all}
   button{width:100%;padding:11px;border:0;border-radius:11px;cursor:pointer;margin-top:14px;
     background:linear-gradient(90deg,#2f6fed,#7c5cf0);color:#fff;font-size:14px;font-weight:600}
+  button:disabled{opacity:.55;cursor:not-allowed}
   button.ghost{background:transparent;border:1px solid rgba(128,140,180,.5);color:inherit}
   .foot{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
   .foot a{font-size:13px;color:#2f6fed;text-decoration:none;cursor:pointer}
@@ -33,21 +34,22 @@
 <body>
   <h1><img src="icons/icon48.png" alt="">保存到sunshine起始页</h1>
   <div class="page">
-    <img id="pageIcon" alt="">
+    <img id="pageIcon" src="icons/icon48.png" alt="" referrerpolicy="no-referrer">
     <div><div class="t" id="pageTitle">正在读取当前网页…</div>
     <div class="u" id="pageUrl"></div></div>
   </div>
   <label>名称 <input id="name" type="text"></label>
   <label>放入分类 <select id="cat"></select></label>
-  <button id="save">📌 保存到sunshine起始页</button>
+  <button id="save" disabled>📌 保存到sunshine起始页</button>
   <p class="muted" id="status"></p>
   <button class="ghost" id="open">☀️ 打开sunshine起始页</button>
   <div class="foot">
     <span class="muted" id="ver"></span>
-    <a id="about">关于 / 检查更新 <span id="updateBadge"></span></a>
+    <a id="about"><span id="aboutLabel">关于 / 检查更新</span> <span id="updateBadge"></span></a>
   </div>
   <script src="seed.js"></script>
   <script src="common.js"></script>
+  <script src="updater.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

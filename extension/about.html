@@ -12,6 +12,7 @@
     .card{background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.1)!important}
     .muted{color:#9aa5c7!important}
   }
+  [hidden]{display:none!important}
   .head{display:flex;align-items:center;gap:16px}
   .head img{width:64px;height:64px}
   h1{font-size:24px;margin:0}
@@ -44,7 +45,7 @@
   </div>
 
   <div class="card">
-    <div class="row">
+    <div class="row" id="manualUpdatePanel">
       <div class="ver">
         当前版本 <b id="currentVer">…</b><br>
         仓库最新 <b id="latestVer">检查中…</b><span id="updateBadge"></span>
@@ -54,22 +55,24 @@
         <button id="updateBtn" disabled>下载更新</button>
       </div>
     </div>
+    <p class="ver" id="storeUpdatePanel" hidden>当前版本 <b id="storeCurrentVer">…</b><br><span class="muted">更新由 Microsoft Edge 商店自动完成。</span></p>
     <p class="muted" id="status"></p>
-    <p class="muted">点「一键更新」会自动下载新版并打开扩展管理页；解压覆盖原来的扩展文件夹后点刷新即可。
-      再到扩展管理页点刷新。工具、分类与背景设置都会保留。</p>
+    <p class="muted" id="manualUpdateHint">点「一键更新」会自动下载新版并打开扩展管理页；解压覆盖原来的扩展文件夹后点刷新即可。
+      工具、分类与背景设置都会保留。</p>
   </div>
 
   <div class="card">
     <h2>更新内容</h2>
-    <div id="changelog"><p class="muted">正在从仓库获取…</p></div>
+    <div id="changelog"><p class="muted">正在读取更新内容…</p></div>
   </div>
 
   <p class="muted" style="margin-top:18px">
-    源码与下载：<a href="https://github.com/Yongshun-Wang/toolbox">github.com/Yongshun-Wang/toolbox</a>
+    <span id="sourceLabel">源码与下载：</span><a href="https://github.com/Yongshun-Wang/toolbox">github.com/Yongshun-Wang/toolbox</a>
     · 网页版：<a href="https://yongshun-wang.github.io/toolbox/">yongshun-wang.github.io/toolbox</a>
   </p>
   <script src="seed.js"></script>
   <script src="common.js"></script>
+  <script src="updater.js"></script>
   <script src="about.js"></script>
 </body>
 </html>

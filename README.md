@@ -58,11 +58,13 @@
 - 背景设置与本地背景文件不参与账户同步。导入配置只合并工具与分类，按网址去重，保留原有置顶。
 - 商店版点击「自动获取」时按需申请权限。手动安装版还会在网址输入框失焦且名称为空时尝试获取站点信息。
 - 隐私政策：https://yongshun-wang.github.io/toolbox/privacy.html
-- 商店版默认工具为通用精选；手动版默认工具更丰富，首次安装后均可自由增删，
+- 商店版与手动安装版使用同一套功能和界面（包括背景与数据设置），版本号一致。商店版由 Edge 自动更新、使用通用精选工具与原创渐变默认背景；手动版保留 GitHub 更新检查及原有默认工具与背景。两个安装渠道各自保留现有数据，首次安装后均可自由增删，
   更新版本不会增删你已有的任何工具
 
 ## 开发
 
 源码在 `extension/`（Manifest V3，无构建步骤，改完刷新扩展即可）。
-推送到 main 且改动 `extension/` 时，GitHub Actions 会自动打包发布到 Releases。
-商店版由 `store/build_store.py` 生成。
+推送到 main 且改动扩展、商店构建或回归测试时，GitHub Actions 会验证两种版本、将手动安装包发布到 Releases，并生成 Edge 商店提交包作为 Actions artifact（仍需手动向商店提交）。
+商店版由 `python store/build_store.py` 生成。构建只替换默认工具与默认背景、商店权限和更新实现，其他文件直接复用源码，不改写功能逻辑。
+
+运行 `python -m unittest discover -s tests -p "test_*.py"` 以及 `node tests/popup-smoke.mjs`、`node tests/state-smoke.mjs`、`node tests/newtab-smoke.mjs`、`node tests/about-smoke.mjs` 执行回归测试。

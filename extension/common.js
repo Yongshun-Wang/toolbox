@@ -1,15 +1,5 @@
 "use strict";
-/* sunshine起始页扩展共享逻辑：版本检查、状态读写（popup / about / background 共用） */
-const REPO_URL = "https://github.com/Yongshun-Wang/toolbox";
-const RAW_BASE = "https://raw.githubusercontent.com/Yongshun-Wang/toolbox/main/extension/";
-const DOWNLOAD_URL = REPO_URL + "/releases/download/extension-latest/toolbox-extension.zip";
-function compareVersions(a, b) {
-  const pa = String(a).split(".").map(Number), pb = String(b).split(".").map(Number);
-  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
-    if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) - (pb[i] || 0);
-  }
-  return 0;
-}
+/* sunshine起始页扩展共享逻辑：更新日志解析、状态读写（popup / about / background 共用） */
 function parseChangelog(text) {
   const sections = [];
   let cur = null;
@@ -21,18 +11,6 @@ function parseChangelog(text) {
   }
   return sections;
 }
-async function checkUpdate() {
-  const current = chrome.runtime.getManifest().version;
-  const [manifestRes, changelogRes] = await Promise.all([
-    fetch(RAW_BASE + "manifest.json", { cache: "no-store" }),
-    fetch(RAW_BASE + "CHANGELOG.md", { cache: "no-store" }).catch(() => null)
-  ]);
-  if (!manifestRes.ok) throw new Error("无法获取仓库版本");
-  const latest = (await manifestRes.json()).version;
-  const changelog = changelogRes?.ok ? parseChangelog(await changelogRes.text()) : [];
-  return { current, latest, hasUpdate: compareVersions(latest, current) > 0, changelog };
-}
-
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 const storage = {
